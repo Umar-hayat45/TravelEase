@@ -33,3 +33,14 @@ If the page says it cannot reach the server, the application is not running. If 
 - `QueryCatalog` and `QueryController`: all search, filter, report and advanced queries. The SQL text lives in `QueryCatalog`.
 - `ApiExceptionHandler`: turns MySQL errors (foreign key, duplicate, CHECK, wrong type, trigger) into short messages shown on screen.
 - `ReportController` and `SearchController` from your earlier version were replaced by `QueryController`, so every query is written in one place.
+
+## Live deployment (Vercel)
+
+- **URL:** https://travelease-azure.vercel.app
+- **Hosting:** Vercel Container Runtime (Fluid compute). `Dockerfile.vercel` builds the Spring Boot jar with Maven + JDK 25 and runs it on `eclipse-temurin:25-jre`. The app listens on `PORT` (Vercel routes to port 80 by default). Pushing to `main` redeploys automatically.
+- **Database:** free shared MySQL 8 at filess.io (10 MB, 5 connections). `database/TravelEase_setup_cloud.sql` is the same tables, sample data, views and stored procedures, without `DROP/CREATE DATABASE` (the host provides the database) and without the two `Payment` triggers: filess.io has binary logging on and does not grant the `SUPER` privilege that MySQL requires to create triggers. The same over-payment rule is enforced in `PaymentController.checkNotOverpaid`, and the local database still uses the original trigger-based setup.
+- **Vercel environment variables** (Production and Preview):
+  - `SPRING_DATASOURCE_URL` = `jdbc:mysql://<host>:<port>/<database>?sslMode=REQUIRED&allowPublicKeyRetrieval=true&connectionTimeZone=UTC`
+  - `SPRING_DATASOURCE_USERNAME`
+  - `SPRING_DATASOURCE_PASSWORD`
+- `application.properties` limits the Hikari pool to 3 connections (`minimum-idle=0`) because the free database allows only 5 connections in total.
